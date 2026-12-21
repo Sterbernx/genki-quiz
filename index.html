@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Genki L1–L3 — Fiszki i Quiz (単語帳)</title>
+  <meta name="description" content="Fiszki, quizy (A/B/C/D, wpisywanie, pary) i słownik ze wszystkich 170 słówek z Genki I (Lekcje 1–3).">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Shippori+Mincho:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-canvas">Przejdź do nauki</a>
+
+  <div class="app-shell">
+    <!-- Mobile top header -->
+    <header class="mobile-bar">
+      <div class="brand-compact">
+        <span class="hanko-mini" aria-hidden="true">単</span>
+        <div>
+          <span class="brand-name">Genki Studio</span>
+          <span class="brand-sub" id="mobile-scope-label">L1–L3 · 170 słówek</span>
+        </div>
+      </div>
+      <div class="mobile-bar-actions">
+        <button type="button" class="icon-btn" id="mobile-theme-btn" aria-label="Przełącz tryb jasny/ciemny" title="Tryb jasny/ciemny">
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/></svg>
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="mobile-drawer-btn" aria-expanded="false" aria-controls="study-rail">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          Filtry
+        </button>
+      </div>
+    </header>
+
+    <div class="rail-backdrop" id="rail-backdrop" hidden></div>
+
+    <!-- Persistent Left Study Rail -->
+    <aside class="study-rail" id="study-rail" aria-label="Nawigacja i filtry nauki">
+      <div class="rail-header">
+        <div class="brand-lockup">
+          <div class="hanko-mark" aria-hidden="true">単<br>語</div>
+          <div>
+            <p class="brand-title">Genki Studio</p>
+            <p class="brand-meta">GENKI I · L1–L3</p>
+          </div>
+        </div>
+        <div class="rail-header-controls">
+          <button type="button" class="icon-btn" id="theme-toggle" aria-label="Przełącz motyw jasny/ciemny" title="Przełącz motyw">
+            <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+            <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/></svg>
+          </button>
+          <button type="button" class="icon-btn rail-close-btn" id="rail-close-btn" aria-label="Zamknij panel filtrów">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <nav class="rail-section" aria-label="Tryby nauki">
+        <span class="rail-label">Tryb nauki</span>
+        <div class="mode-nav" role="tablist">
+          <button type="button" class="mode-tab" role="tab" data-view="flashcards" aria-selected="true">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg>
+            <span>Fiszki</span>
+            <span class="mode-badge" id="badge-flashcards">170</span>
+          </button>
+          <button type="button" class="mode-tab" role="tab" data-view="quiz" aria-selected="false">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Quiz</span>
+            <span class="mode-badge">3 tryby</span>
+          </button>
+          <button type="button" class="mode-tab" role="tab" data-view="ledger" aria-selected="false">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span>Słownik</span>
+            <span class="mode-badge" id="badge-ledger">170</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Mastery Gauge -->
+      <section class="rail-section" aria-label="Postęp opanowania">
+        <div class="rail-row-between">
+          <span class="rail-label">Opanowane (zakres)</span>
+          <span class="mono-stat" id="rail-mastery-count">0 / 170</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="rail-progress-bar">
+          <div class="progress-fill" id="rail-progress-fill"></div>
+        </div>
+        <div class="rail-mini-stats">
+          <span>Do powtórki: <strong id="rail-review-count">0</strong></span>
+          <span>Seria: <strong id="rail-streak-count">0</strong></span>
+        </div>
+      </section>
+
+      <!-- Scope Filters -->
+      <section class="rail-section" aria-label="Zakres lekcji">
+        <span class="rail-label">Zakres lekcji</span>
+        <div class="lesson-pills" id="lesson-filter-group">
+          <button type="button" class="pill-btn" data-lesson="all" aria-pressed="true">Wszystkie</button>
+          <button type="button" class="pill-btn" data-lesson="1" aria-pressed="false">L1</button>
+          <button type="button" class="pill-btn" data-lesson="2" aria-pressed="false">L2</button>
+          <button type="button" class="pill-btn" data-lesson="3" aria-pressed="false">L3</button>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="category-select">Kategoria</label>
+          <select id="category-select" class="select-input">
+            <option value="all">Wszystkie kategorie</option>
+          </select>
+        </div>
+
+        <div class="toggle-stack">
+          <label class="check-row">
+            <input type="checkbox" id="filter-dialogue">
+            <span>Tylko słówka z dialogów (★)</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="filter-review-only">
+            <span>Tylko do powtórki / trudne</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Language & Script Controls -->
+      <section class="rail-section" aria-label="Język i zapis">
+        <span class="rail-label">Znaczenia</span>
+        <div class="segmented" id="lang-mode-group" role="group" aria-label="Język tłumaczeń">
+          <button type="button" class="seg-btn" data-lang="pl" aria-pressed="false">PL</button>
+          <button type="button" class="seg-btn" data-lang="both" aria-pressed="true">PL + EN</button>
+          <button type="button" class="seg-btn" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+
+        <span class="rail-label" style="margin-top:4px;">Zapis japoński</span>
+        <div class="segmented" id="script-mode-group" role="group" aria-label="Tryb zapisu japońskiego">
+          <button type="button" class="seg-btn" data-script="kana" aria-pressed="false">Kana</button>
+          <button type="button" class="seg-btn" data-script="furigana" aria-pressed="true">Z furiganą</button>
+          <button type="button" class="seg-btn" data-script="kanji" aria-pressed="false">Samo Kanji</button>
+        </div>
+
+        <div class="toggle-stack">
+          <label class="check-row">
+            <input type="checkbox" id="toggle-romaji" checked>
+            <span>Pokazuj Romaji</span>
+          </label>
+        </div>
+      </section>
+
+      <div class="rail-footer">
+        <button type="button" class="btn btn-tertiary btn-sm" id="reset-progress-btn">Wyzeruj postępy</button>
+      </div>
+    </aside>
+
+    <!-- Main Study Canvas -->
+    <main class="study-canvas" id="main-canvas">
+      <!-- ==================== VIEW 1: FLASHCARDS ==================== -->
+      <section class="view-panel" id="view-flashcards" aria-labelledby="fc-heading">
+        <div class="view-header">
+          <div>
+            <h1 id="fc-heading">Fiszki</h1>
+            <p class="view-subtitle" id="fc-scope-desc">Wszystkie lekcje · kliknij kartę lub wciśnij Spację, aby odwrócić</p>
+          </div>
+          <div class="toolbar-inline">
+            <div class="segmented" id="fc-direction-group" role="group" aria-label="Kierunek fiszek">
+              <button type="button" class="seg-btn" data-dir="jp-to-mean" aria-pressed="true">JP → Znaczenie</button>
+              <button type="button" class="seg-btn" data-dir="mean-to-jp" aria-pressed="false">Znaczenie → JP</button>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="fc-shuffle-btn" title="Potasuj talię">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+              Tasuj
+            </button>
+          </div>
+        </div>
+
+        <div id="fc-empty" class="empty-sheet" hidden>
+          <h2>Brak fiszek w tym filtrze</h2>
+          <p>Żadne słówko nie pasuje do obecnych filtrów (np. lista „Do powtórki” jest jeszcze pusta).</p>
+          <button type="button" class="btn btn-primary" data-action="reset-filters">Resetuj filtry</button>
+        </div>
+
+        <div id="fc-stage">
+          <div class="fc-meta-bar">
+            <span class="mono-stat" id="fc-counter">1 / 170</span>
+            <div class="fc-meta-pills" id="fc-badges"></div>
+          </div>
+
+          <!-- 3D Flip Card -->
+          <div class="flashcard-scene">
+            <div class="flashcard" id="flashcard" tabindex="0" role="button" aria-label="Fiszka — kliknij lub wciśnij Spację, aby odwrócić">
+              <!-- Front Face -->
+              <div class="card-face card-front">
+                <div class="card-spine" id="fc-spine-front" aria-hidden="true">第一課</div>
+                <div class="hanko-stamp" id="fc-stamp-front" aria-hidden="true">済</div>
+                <div class="card-top-row">
+                  <span class="card-cat" id="fc-cat-front">Szkoła i studia</span>
+                  <button type="button" class="icon-btn audio-trigger" id="fc-audio-front" aria-label="Odsłuchaj wymowę po japońsku" title="Wymowa (klawisz A)">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                  </button>
+                </div>
+                <div class="card-center" id="fc-front-content"></div>
+                <div class="card-bottom-hint">Spacja lub kliknięcie — pokaż odpowiedź</div>
+              </div>
+
+              <!-- Back Face -->
+              <div class="card-face card-back">
+                <div class="card-spine" id="fc-spine-back" aria-hidden="true">第一課</div>
+                <div class="hanko-stamp" id="fc-stamp-back" aria-hidden="true">済</div>
+                <div class="card-top-row">
+                  <span class="card-cat" id="fc-cat-back">Szkoła i studia</span>
+                  <button type="button" class="icon-btn audio-trigger" id="fc-audio-back" aria-label="Odsłuchaj wymowę po japońsku" title="Wymowa (klawisz A)">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                  </button>
+                </div>
+                <div class="card-center" id="fc-back-content"></div>
+                <div class="card-note" id="fc-note-back" hidden></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Flashcard Controls -->
+          <div class="fc-actions">
+            <button type="button" class="btn btn-secondary" id="fc-prev-btn" aria-label="Poprzednia fiszka">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+              Poprzednia
+            </button>
+
+            <div class="fc-grade-group">
+              <button type="button" class="btn btn-outline-warn" id="fc-review-btn">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                Powtórz <kbd>1</kbd>
+              </button>
+              <button type="button" class="btn btn-primary" id="fc-know-btn">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                Znam <kbd>2</kbd>
+              </button>
+            </div>
+
+            <button type="button" class="btn btn-secondary" id="fc-next-btn" aria-label="Następna fiszka">
+              Następna
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+
+          <div class="shortcut-bar" aria-label="Skróty klawiszowe">
+            <span><kbd>Spacja</kbd> odwróć</span>
+            <span><kbd>1</kbd> do powtórki</span>
+            <span><kbd>2</kbd> znam</span>
+            <span><kbd>A</kbd> wymowa</span>
+            <span><kbd>←</kbd> <kbd>→</kbd> nawigacja</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: QUIZ ==================== -->
+      <section class="view-panel" id="view-quiz" aria-labelledby="quiz-heading" hidden>
+        <div class="view-header">
+          <div>
+            <h1 id="quiz-heading">Quiz</h1>
+            <p class="view-subtitle" id="quiz-scope-desc">Sprawdź się z wybranego zakresu słówek Genki</p>
+          </div>
+          <div class="toolbar-inline" id="quiz-live-stats" hidden>
+            <span class="stat-chip">Wynik: <strong id="q-score-live">0 / 0</strong></span>
+            <span class="stat-chip">Seria: <strong id="q-streak-live">0</strong></span>
+            <button type="button" class="btn btn-tertiary btn-sm" id="q-quit-btn">Zakończ</button>
+          </div>
+        </div>
+
+        <!-- Quiz Setup Screen -->
+        <div class="sheet-card" id="quiz-setup">
+          <div class="setup-grid">
+            <div class="setup-block">
+              <span class="rail-label">1. Wybierz typ quizu</span>
+              <div class="mode-cards" id="quiz-type-group">
+                <button type="button" class="choice-tile" data-qtype="mc" aria-pressed="true">
+                  <strong>Test A / B / C / D</strong>
+                  <span>Szybki wybór z 4 podchwytliwych opcji z tej samej kategorii.</span>
+                </button>
+                <button type="button" class="choice-tile" data-qtype="type" aria-pressed="false">
+                  <strong>Wpisywanie (Romaji / Kana)</strong>
+                  <span>Wpisujesz japońskie słówko z pamięci. Akceptuje kana i romaji.</span>
+                </button>
+                <button type="button" class="choice-tile" data-qtype="match" aria-pressed="false">
+                  <strong>Dopasuj pary (Sprint)</strong>
+                  <span>Połącz 6 japońskich słówek z tłumaczeniami na czas.</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="setup-block">
+              <div class="setup-row">
+                <div class="field-group">
+                  <span class="field-label">2. Liczba pytań</span>
+                  <div class="segmented" id="quiz-count-group">
+                    <button type="button" class="seg-btn" data-count="10" aria-pressed="true">10</button>
+                    <button type="button" class="seg-btn" data-count="20" aria-pressed="false">20</button>
+                    <button type="button" class="seg-btn" data-count="all" aria-pressed="false">Wszystkie</button>
+                  </div>
+                </div>
+
+                <div class="field-group" id="quiz-dir-wrapper">
+                  <span class="field-label">3. Kierunek pytań</span>
+                  <div class="segmented" id="quiz-dir-group">
+                    <button type="button" class="seg-btn" data-qdir="jp-to-mean" aria-pressed="true">JP → Znaczenie</button>
+                    <button type="button" class="seg-btn" data-qdir="mean-to-jp" aria-pressed="false">Znaczenie → JP</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="setup-footer">
+                <p class="setup-pool-note" id="quiz-pool-info">W aktualnym filtrze dostępnych jest 170 słówek.</p>
+                <button type="button" class="btn btn-primary btn-lg" id="quiz-start-btn">Rozpocznij quiz</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quiz Active: Multiple Choice & Typing -->
+        <div class="sheet-card quiz-active-sheet" id="quiz-active" hidden>
+          <div class="quiz-progress-row">
+            <span class="mono-stat" id="q-progress-label">Pytanie 1 z 10</span>
+            <span class="card-cat" id="q-category-label">Szkoła i studia</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="q-progress-fill"></div>
+          </div>
+
+          <div class="quiz-prompt-box">
+            <div class="card-spine" id="q-spine" aria-hidden="true">第一課</div>
+            <div class="hanko-stamp hanko-verdict" id="q-verdict-stamp" aria-hidden="true">正</div>
+            <div class="quiz-prompt-content" id="q-prompt"></div>
+            <button type="button" class="icon-btn audio-trigger" id="q-audio-btn" aria-label="Odsłuchaj wymowę" title="Odsłuchaj (klawisz A)">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            </button>
+          </div>
+
+          <!-- Multiple Choice Options -->
+          <div class="mc-grid" id="q-mc-options" hidden></div>
+
+          <!-- Typing Answer Form -->
+          <form class="typing-form" id="q-typing-form" hidden>
+            <label class="field-label" for="q-typing-input">Wpisz odpowiedź po japońsku (romaji lub kana)</label>
+            <div class="typing-row">
+              <input type="text" id="q-typing-input" class="text-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="np. daigaku albo だいがく">
+              <button type="submit" class="btn btn-primary" id="q-typing-submit">Sprawdź</button>
+            </div>
+            <div class="typing-helpers">
+              <button type="button" class="btn btn-tertiary btn-sm" id="q-hint-btn">Podpowiedź</button>
+              <span class="mono-stat" id="q-hint-text"></span>
+            </div>
+          </form>
+
+          <!-- Feedback Strip -->
+          <div class="quiz-feedback" id="q-feedback" aria-live="polite" hidden>
+            <div class="feedback-text" id="q-feedback-text"></div>
+            <button type="button" class="btn btn-primary" id="q-next-btn">Dalej <kbd>Enter</kbd></button>
+          </div>
+        </div>
+
+        <!-- Quiz Active: Matching Pairs -->
+        <div class="sheet-card" id="quiz-match" hidden>
+          <div class="quiz-progress-row">
+            <span class="mono-stat" id="m-round-label">Runda 1 · 0 / 6 par</span>
+            <span class="mono-stat" id="m-timer-label">00:00</span>
+          </div>
+          <p class="match-hint">Kliknij japońskie słówko po lewej, a potem dopasuj tłumaczenie po prawej.</p>
+          <div class="match-board">
+            <div class="match-col" id="match-left" aria-label="Słówka po japońsku"></div>
+            <div class="match-col" id="match-right" aria-label="Tłumaczenia"></div>
+          </div>
+          <div class="match-footer" id="match-round-done" hidden>
+            <div class="feedback-text" id="match-round-msg"></div>
+            <button type="button" class="btn btn-primary" id="match-next-round-btn">Następna runda (6 par)</button>
+          </div>
+        </div>
+
+        <!-- Quiz Summary Screen -->
+        <div class="sheet-card" id="quiz-summary" hidden>
+          <div class="summary-top">
+            <div>
+              <h2 id="summary-title">Koniec quizu!</h2>
+              <p class="view-subtitle" id="summary-subtitle"></p>
+            </div>
+            <div class="summary-score-box">
+              <span class="summary-pct" id="summary-pct">90%</span>
+              <span class="mono-stat" id="summary-fraction">9 / 10</span>
+            </div>
+          </div>
+
+          <div class="summary-actions">
+            <button type="button" class="btn btn-primary" id="summary-retry-wrong-btn" hidden>Powtórz tylko błędy</button>
+            <button type="button" class="btn btn-secondary" id="summary-restart-btn">Nowy quiz</button>
+            <button type="button" class="btn btn-tertiary" id="summary-back-btn">Zmień ustawienia</button>
+          </div>
+
+          <div class="missed-section" id="summary-missed-section" hidden>
+            <h3>Słówka do powtórki (dodano automatycznie do „Do powtórki”)</h3>
+            <ul class="missed-list" id="summary-missed-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: VOCABULARY LEDGER ==================== -->
+      <section class="view-panel" id="view-ledger" aria-labelledby="ledger-heading" hidden>
+        <div class="view-header">
+          <div>
+            <h1 id="ledger-heading">Słownik Genki L1–L3</h1>
+            <p class="view-subtitle">Przeszukuj, odsłuchuj i oznaczaj opanowane słówka</p>
+          </div>
+        </div>
+
+        <div class="ledger-controls">
+          <div class="search-field">
+            <label class="sr-only" for="ledger-search">Szukaj słówka</label>
+            <svg class="icon search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" id="ledger-search" class="text-input search-input" placeholder="Szukaj po kana, kanji, romaji, PL lub EN...">
+          </div>
+          <div class="segmented" id="ledger-status-group" role="group" aria-label="Filtr statusu opanowania">
+            <button type="button" class="seg-btn" data-status="all" aria-pressed="true">Wszystkie</button>
+            <button type="button" class="seg-btn" data-status="new" aria-pressed="false">Nowe</button>
+            <button type="button" class="seg-btn" data-status="review" aria-pressed="false">Do powtórki</button>
+            <button type="button" class="seg-btn" data-status="mastered" aria-pressed="false">Opanowane</button>
+          </div>
+        </div>
+
+        <div class="ledger-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th scope="col">Japoński</th>
+                <th scope="col">Romaji</th>
+                <th scope="col">Znaczenie</th>
+                <th scope="col" class="col-num">Lekcja</th>
+                <th scope="col" class="col-num">Status</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-tbody"></tbody>
+          </table>
+          <div id="ledger-empty" class="empty-sheet" hidden>
+            <h2>Brak wyników</h2>
+            <p>Spróbuj zmienić wyszukiwaną frazę albo zresetować filtry w panelu bocznym.</p>
+            <button type="button" class="btn btn-primary" data-action="reset-filters">Resetuj filtry</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast feedback -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
