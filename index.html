@@ -72,6 +72,11 @@
             <span>Quiz</span>
             <span class="mode-badge">3 tryby</span>
           </button>
+          <button type="button" class="mode-tab" role="tab" data-view="grammar" aria-selected="false">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            <span>Gramatyka</span>
+            <span class="mode-badge">Odmiana</span>
+          </button>
           <button type="button" class="mode-tab" role="tab" data-view="ledger" aria-selected="false">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
             <span>Słownik</span>
@@ -401,7 +406,159 @@
         </div>
       </section>
 
-      <!-- ==================== VIEW 3: VOCABULARY LEDGER ==================== -->
+      <!-- ==================== VIEW 3: GRAMMAR (CONJUGATION DRILL) ==================== -->
+      <section class="view-panel" id="view-grammar" aria-labelledby="grammar-heading" hidden>
+        <div class="view-header">
+          <div>
+            <h1 id="grammar-heading">Gramatyka — Odmiana</h1>
+            <p class="view-subtitle" id="conj-subtitle">Trening odmiany czasowników i przymiotników w stylu jconj · wpisz formę i wciśnij Enter</p>
+          </div>
+          <div class="toolbar-inline">
+            <span class="stat-chip">Seria: <strong id="conj-streak">0</strong></span>
+            <span class="stat-chip">Rekord: <strong id="conj-best">0</strong></span>
+            <span class="stat-chip">Wynik: <strong id="conj-accuracy">—</strong></span>
+            <button type="button" class="btn btn-secondary btn-sm" id="conj-options-toggle" aria-expanded="false" aria-controls="conj-options-panel">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1Z"/></svg>
+              Ustawienia form
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="conj-cheat-toggle" aria-expanded="false" aria-controls="conj-cheatsheet">
+              Ściągawka
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Conjugation Options Panel -->
+        <div class="sheet-card conj-options-panel" id="conj-options-panel" hidden>
+          <div class="conj-options-grid">
+            <fieldset class="conj-fieldset">
+              <legend class="rail-label">Części mowy</legend>
+              <label class="check-row"><input type="checkbox" data-conj-type="u_verb" checked><span>Czasowniki U (いく, のむ…)</span></label>
+              <label class="check-row"><input type="checkbox" data-conj-type="ru_verb" checked><span>Czasowniki Ru (たべる, みる…)</span></label>
+              <label class="check-row"><input type="checkbox" data-conj-type="irr_verb" checked><span>Nieregularne (する, くる)</span></label>
+              <label class="check-row"><input type="checkbox" data-conj-type="i_adj" checked><span>Przymiotniki -い (たかい, いい…)</span></label>
+              <label class="check-row"><input type="checkbox" id="conj-extra-pack"><span>Dodaj Genki L4–L5 (+ przymiotniki -な)</span></label>
+            </fieldset>
+
+            <fieldset class="conj-fieldset">
+              <legend class="rail-label">Formy gramatyczne</legend>
+              <label class="check-row"><input type="checkbox" data-conj-form="present" checked><span>Teraźniejszy / przyszły (～ます)</span></label>
+              <label class="check-row"><input type="checkbox" data-conj-form="negative" checked><span>Przeczenie (～ません / ～ない)</span></label>
+              <label class="check-row"><input type="checkbox" data-conj-form="past" checked><span>Czas przeszły (～ました / ～た)</span></label>
+              <label class="check-row"><input type="checkbox" data-conj-form="past_neg" checked><span>Przeszły przeczący (～ませんでした)</span></label>
+              <label class="check-row"><input type="checkbox" data-conj-form="te"><span>Forma て (～て / ～で)</span></label>
+            </fieldset>
+
+            <fieldset class="conj-fieldset">
+              <legend class="rail-label">Styl i pomoc</legend>
+              <label class="check-row"><input type="checkbox" data-conj-pol="polite" checked><span>Styl uprzejmy (ます / です)</span></label>
+              <label class="check-row"><input type="checkbox" data-conj-pol="plain"><span>Styl potoczny (Plain / krótki)</span></label>
+              <label class="check-row"><input type="checkbox" id="conj-auto-kana" checked><span>Auto-hiragana (romaji → ひらがな)</span></label>
+              <label class="check-row"><input type="checkbox" id="conj-show-type" checked><span>Pokazuj typ słowa (np. U-czasownik)</span></label>
+            </fieldset>
+          </div>
+          <div class="conj-options-footer">
+            <span class="mono-stat" id="conj-pool-summary">Pula: 17 słów (Genki L1–L3)</span>
+            <button type="button" class="btn btn-primary btn-sm" id="conj-options-done">Gotowe</button>
+          </div>
+        </div>
+
+        <!-- Collapsible Conjugation Cheat Sheet -->
+        <div class="sheet-card conj-cheatsheet" id="conj-cheatsheet" hidden>
+          <div class="rail-row-between" style="margin-bottom:12px;">
+            <h2 style="margin:0; font-size:1.1rem;">Ściągawka odmian (Genki)</h2>
+            <button type="button" class="btn btn-tertiary btn-sm" id="conj-cheat-close">Zamknij</button>
+          </div>
+          <div class="ledger-wrap">
+            <table class="ledger-table cheat-table">
+              <thead>
+                <tr>
+                  <th scope="col">Grupa</th>
+                  <th scope="col">Uprzejmy (ます / です)</th>
+                  <th scope="col">Potoczny (Plain)</th>
+                  <th scope="col">Forma て / Uwagi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Ru-czasowniki</strong><br><span class="ledger-kanji">食べる (たべる)</span></td>
+                  <td>ucinamy る + ます / ません / ました / ませんでした<br><span class="ledger-kanji">食べます · 食べません</span></td>
+                  <td>ucinamy る + ない / た / なかった<br><span class="ledger-kanji">食べない · 食べた</span></td>
+                  <td>ucinamy る + て<br><span class="ledger-kanji">食べて</span></td>
+                </tr>
+                <tr>
+                  <td><strong>U-czasowniki</strong><br><span class="ledger-kanji">飲む · 聞く · 帰る</span></td>
+                  <td>ostatnia sylaba → rząd „i” + ます<br><span class="ledger-kanji">飲みます · 聞きます · 帰ります</span></td>
+                  <td>przeczenie: rząd „a” + ない (う→わ!)<br><span class="ledger-kanji">飲まない · 買わない</span></td>
+                  <td>う・つ・る→って · む・ぶ・ぬ→んで · く→いて · ぐ→いで · す→して<br><span class="ledger-kanji">Wyjątek: 行く → いって / いった</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Nieregularne</strong><br><span class="ledger-kanji">する · 来る (くる)</span></td>
+                  <td>します / しません · きます / きません</td>
+                  <td>しない / した · <strong>こない</strong> / きた</td>
+                  <td>して · きて<br><span class="ledger-kanji">Uwaga: 来ない czytamy こない!</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Przymiotniki -い</strong><br><span class="ledger-kanji">高い · いい</span></td>
+                  <td>～いです / ～くないです / ～かったです / ～くなかったです</td>
+                  <td>～い / ～くない / ～かった / ～くなかった</td>
+                  <td>ucinamy い + くて<br><span class="ledger-kanji">Wyjątek: いい → よくない / よかった</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Przymiotniki -な</strong><br><span class="ledger-kanji">静か · きれい</span></td>
+                  <td>～です / ～じゃないです / ～でした / ～じゃなかったです</td>
+                  <td>～だ / ～じゃない / ～だった / ～じゃなかった</td>
+                  <td>temat + で<br><span class="ledger-kanji">きれい kończy się na い, ale to な-adj!</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Main Conjugation Drill Card -->
+        <div class="sheet-card conj-stage" id="conj-stage">
+          <div class="conj-card-box">
+            <div class="card-spine" aria-hidden="true">活用</div>
+            <div class="hanko-stamp hanko-verdict" id="conj-verdict-stamp" aria-hidden="true">正</div>
+
+            <div class="conj-top-row">
+              <div class="fc-meta-pills" id="conj-meta-pills"></div>
+              <button type="button" class="icon-btn audio-trigger" id="conj-audio-btn" aria-label="Odsłuchaj słówko po japońsku" title="Odsłuchaj (klawisz A)">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              </button>
+            </div>
+
+            <div class="conj-prompt-center">
+              <div id="conj-word-display"></div>
+              <div class="conj-target-strip" id="conj-target-pills" aria-label="Docelowa forma odmiany"></div>
+            </div>
+          </div>
+
+          <form class="conj-form" id="conj-form">
+            <div class="conj-input-head">
+              <label class="field-label" for="conj-input">Wpisz odmienioną formę</label>
+              <button type="button" class="pill-toggle-mini" id="conj-ime-pill" aria-pressed="true" title="Automatyczna zamiana romaji na hiraganę podczas pisania">
+                Auto-ひらがな: WŁ
+              </button>
+            </div>
+            <div class="typing-row">
+              <input type="text" id="conj-input" class="text-input conj-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="np. tabemasen → たべません">
+              <button type="submit" class="btn btn-primary" id="conj-submit-btn">Sprawdź</button>
+            </div>
+            <div class="typing-helpers">
+              <button type="button" class="btn btn-tertiary btn-sm" id="conj-hint-btn">Podpowiedź</button>
+              <button type="button" class="btn btn-tertiary btn-sm" id="conj-skip-btn">Pomiń</button>
+              <span class="mono-stat" id="conj-hint-text"></span>
+            </div>
+          </form>
+
+          <div class="quiz-feedback" id="conj-feedback" aria-live="polite" hidden>
+            <div class="feedback-text" id="conj-feedback-text"></div>
+            <button type="button" class="btn btn-primary" id="conj-next-btn">Następne <kbd>Enter</kbd></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: VOCABULARY LEDGER ==================== -->
       <section class="view-panel" id="view-ledger" aria-labelledby="ledger-heading" hidden>
         <div class="view-header">
           <div>
@@ -451,6 +608,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="data.js"></script>
+  <script src="conjugation.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

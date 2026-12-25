@@ -1424,7 +1424,165 @@ kbd {
 }
 
 /* ==========================================================================
-   View 3: Vocabulary Ledger
+   View 3: Grammar / Conjugation Drill (jconj-style)
+   ========================================================================== */
+
+.conj-options-panel,
+.conj-cheatsheet {
+  margin-bottom: 18px;
+}
+
+.conj-options-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.conj-fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.conj-fieldset legend {
+  margin-bottom: 4px;
+}
+
+.conj-options-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.conj-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 780px;
+}
+
+.conj-card-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 248px;
+  padding: 20px 24px 28px 54px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.conj-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.conj-prompt-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 6px 0;
+}
+
+.conj-word-meaning {
+  font-size: 0.96rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.conj-target-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.conj-target-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.conj-target-pill.is-accent {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.conj-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.conj-input-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pill-toggle-mini {
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--muted);
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+
+.pill-toggle-mini[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.conj-input {
+  font-family: var(--font-jp);
+  font-size: 1.35rem;
+  letter-spacing: 0.04em;
+  min-height: 52px;
+  padding: 10px 14px;
+}
+
+.conj-rule-line {
+  margin-top: 4px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.cheat-table td {
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+/* ==========================================================================
+   View 4: Vocabulary Ledger
    ========================================================================== */
 
 .ledger-controls {
@@ -1690,7 +1848,8 @@ kbd {
     padding: 20px 16px 36px;
   }
 
-  .mode-cards {
+  .mode-cards,
+  .conj-options-grid {
     grid-template-columns: 1fr;
   }
 }
