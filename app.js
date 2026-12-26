@@ -26,7 +26,7 @@
       types: { u_verb: true, ru_verb: true, irr_verb: true, i_adj: true },
       forms: { present: true, negative: true, past: true, past_neg: true, te: false },
       politeness: { polite: true, plain: false },
-      includeExtra: false,
+      includeExtra: true,
       autoKana: true,
       showWordType: true
     },
@@ -1046,7 +1046,7 @@
     const el = $('#conj-pool-summary');
     if (el) {
       el.textContent =
-        'Pula: ' + pool.length + ' słów (' + (store.conjPrefs.includeExtra ? 'Genki L1–L5' : 'Genki L1–L3') + ')';
+        'Pula: ' + pool.length + ' słów (' + (store.conjPrefs.includeExtra ? 'JLPT N5–N4' : 'Genki L1–L3') + ')';
     }
   }
 
