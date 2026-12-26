@@ -77,6 +77,11 @@
             <span>Gramatyka</span>
             <span class="mode-badge">Odmiana</span>
           </button>
+          <button type="button" class="mode-tab" role="tab" data-view="sentences" aria-selected="false">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h13"/><path d="M17 12h3"/></svg>
+            <span>Zdania</span>
+            <span class="mode-badge" id="badge-sentences">N5–N4</span>
+          </button>
           <button type="button" class="mode-tab" role="tab" data-view="ledger" aria-selected="false">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
             <span>Słownik</span>
@@ -558,7 +563,119 @@
         </div>
       </section>
 
-      <!-- ==================== VIEW 4: VOCABULARY LEDGER ==================== -->
+      <!-- ==================== VIEW 4: SENTENCES (JLPT N5-N4 CLOZE) ==================== -->
+      <section class="view-panel" id="view-sentences" aria-labelledby="sentences-heading" hidden>
+        <div class="view-header">
+          <div>
+            <h1 id="sentences-heading">Zdania — Gramatyka N5–N4</h1>
+            <p class="view-subtitle">Uzupełniaj luki poprawną formą czasownika, przymiotnika lub rzeczownika w kontekście</p>
+          </div>
+          <div class="toolbar-inline">
+            <span class="stat-chip">Opanowane: <strong id="sent-mastered-stat">0 / 60</strong></span>
+            <span class="stat-chip">Seria: <strong id="sent-streak">0</strong></span>
+            <span class="stat-chip">Rekord: <strong id="sent-best">0</strong></span>
+          </div>
+        </div>
+
+        <!-- Sentence Filter Bar -->
+        <div class="sent-controls">
+          <div class="sent-control-group">
+            <span class="field-label">Poziom</span>
+            <div class="segmented" id="sent-level-group" role="group" aria-label="Poziom JLPT">
+              <button type="button" class="seg-btn" data-level="all" aria-pressed="true">N5 + N4</button>
+              <button type="button" class="seg-btn" data-level="N5" aria-pressed="false">N5</button>
+              <button type="button" class="seg-btn" data-level="N4" aria-pressed="false">N4</button>
+            </div>
+          </div>
+
+          <div class="sent-control-group">
+            <span class="field-label">Część mowy</span>
+            <div class="segmented" id="sent-pos-group" role="group" aria-label="Część mowy">
+              <button type="button" class="seg-btn" data-pos="all" aria-pressed="true">Wszystkie</button>
+              <button type="button" class="seg-btn" data-pos="verb" aria-pressed="false">Czasowniki</button>
+              <button type="button" class="seg-btn" data-pos="adj" aria-pressed="false">Przymiotniki</button>
+              <button type="button" class="seg-btn" data-pos="noun" aria-pressed="false">Rzeczowniki</button>
+            </div>
+          </div>
+
+          <div class="sent-control-group">
+            <span class="field-label">Odpowiedź</span>
+            <div class="segmented" id="sent-mode-group" role="group" aria-label="Tryb odpowiedzi">
+              <button type="button" class="seg-btn" data-smode="mc" aria-pressed="true">Wybór A/B/C/D</button>
+              <button type="button" class="seg-btn" data-smode="type" aria-pressed="false">Wpisywanie</button>
+            </div>
+          </div>
+
+          <div class="sent-control-group">
+            <span class="field-label">Powtórka</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="sent-review-toggle" aria-pressed="false">
+              Tylko błędne (<span id="sent-missed-count">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <div id="sent-empty" class="empty-sheet" hidden>
+          <h2>Brak zdań w tym filtrze</h2>
+          <p>Lista błędnych zdań dla tego filtra jest pusta — świetna robota! Wróć do pełnej puli lub wybierz inny poziom.</p>
+          <button type="button" class="btn btn-primary" id="sent-reset-filter-btn">Pokaż wszystkie zdania</button>
+        </div>
+
+        <div class="sheet-card sent-stage" id="sent-stage">
+          <div class="quiz-progress-row">
+            <span class="mono-stat" id="sent-counter">1 / 60</span>
+            <div class="fc-meta-pills" id="sent-meta-pills"></div>
+          </div>
+
+          <div class="sent-card-box">
+            <div class="card-spine" aria-hidden="true">文法</div>
+            <div class="hanko-stamp hanko-verdict" id="sent-verdict-stamp" aria-hidden="true">正</div>
+
+            <div class="sent-top-actions">
+              <span class="card-cat" id="sent-pattern-slot">Uzupełnij lukę właściwą formą</span>
+              <button type="button" class="icon-btn audio-trigger" id="sent-audio-btn" aria-label="Odsłuchaj pełne zdanie po japońsku" title="Odsłuchaj pełne zdanie (klawisz A)">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              </button>
+            </div>
+
+            <div class="sent-body">
+              <div class="sent-jp-line" id="sent-jp-line"></div>
+              <div class="sent-kana-sub" id="sent-kana-sub" hidden></div>
+              <div class="sent-cue-box" id="sent-cue-box"></div>
+              <div class="sent-translation" id="sent-translation"></div>
+            </div>
+          </div>
+
+          <!-- Multiple Choice Options -->
+          <div class="mc-grid" id="sent-mc-grid"></div>
+
+          <!-- Typing Input Mode -->
+          <form class="conj-form" id="sent-typing-form" hidden>
+            <div class="conj-input-head">
+              <label class="field-label" for="sent-input">Wpisz brakującą formę gramatyczną</label>
+              <button type="button" class="pill-toggle-mini" id="sent-ime-pill" aria-pressed="true" title="Automatyczna zamiana romaji na hiraganę podczas pisania">
+                Auto-ひらがな: WŁ
+              </button>
+            </div>
+            <div class="typing-row">
+              <input type="text" id="sent-input" class="text-input conj-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="np. totte → とって">
+              <button type="submit" class="btn btn-primary" id="sent-submit-btn">Sprawdź</button>
+            </div>
+          </form>
+
+          <div class="typing-helpers" id="sent-helpers-row">
+            <button type="button" class="btn btn-tertiary btn-sm" id="sent-hint-btn">Podpowiedź (konstrukcja)</button>
+            <button type="button" class="btn btn-tertiary btn-sm" id="sent-skip-btn">Pomiń</button>
+            <span class="mono-stat" id="sent-hint-text"></span>
+          </div>
+
+          <div class="quiz-feedback" id="sent-feedback" aria-live="polite" hidden>
+            <div class="feedback-text" id="sent-feedback-text"></div>
+            <button type="button" class="btn btn-primary" id="sent-next-btn">Następne <kbd>Enter</kbd></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: VOCABULARY LEDGER ==================== -->
       <section class="view-panel" id="view-ledger" aria-labelledby="ledger-heading" hidden>
         <div class="view-header">
           <div>
@@ -609,6 +726,7 @@
 
   <script src="data.js"></script>
   <script src="conjugation.js"></script>
+  <script src="grammar-sentences.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

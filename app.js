@@ -8,6 +8,7 @@
   const VOCAB = window.GENKI_VOCAB || [];
   const META = window.GENKI_META || { lessons: [], categories: {} };
   const CONJ = window.GENKI_CONJ || null;
+  const SENTENCES = window.GENKI_SENTENCES || [];
 
   const LESSON_SPINE = { 1: '第一課', 2: '第二課', 3: '第三課' };
 
@@ -28,7 +29,11 @@
       includeExtra: false,
       autoKana: true,
       showWordType: true
-    }
+    },
+    sentMastered: {}, // { [id]: true }
+    sentMissed: {}, // { [id]: true }
+    sentBest: 0,
+    sentMode: 'mc' // 'mc' | 'type'
   };
 
   let store = loadStore();
@@ -79,7 +84,18 @@
     conjStreak: 0,
     conjRight: 0,
     conjTotal: 0,
-    conjLastKey: ''
+    conjLastKey: '',
+
+    // Sentences (JLPT N5-N4 Cloze)
+    sentLevel: 'all', // 'all' | 'N5' | 'N4'
+    sentPos: 'all', // 'all' | 'verb' | 'adj' | 'noun'
+    sentReviewOnly: false,
+    sentDeck: [],
+    sentIndex: 0,
+    sentChoices: [],
+    sentAnswered: false,
+    sentLastCorrect: false,
+    sentStreak: 0
   };
 
   // DOM helpers
@@ -100,6 +116,8 @@
         scriptMode: migratedScript,
         mastered: parsed.mastered || {},
         review: parsed.review || {},
+        sentMastered: parsed.sentMastered || {},
+        sentMissed: parsed.sentMissed || {},
         conjPrefs: {
           ...defaultStore.conjPrefs,
           ...(parsed.conjPrefs || {}),
@@ -343,6 +361,10 @@
     if (viewName === 'grammar') {
       if (!state.conjCurrent) nextConjugationPrompt();
       else renderConjugationCard();
+    }
+    if (viewName === 'sentences') {
+      if (!state.sentDeck.length) rebuildSentenceDeck(true);
+      else renderSentenceCard();
     }
     if (viewName === 'quiz') {
       $('#quiz-scope-desc').textContent = getScopeSummary();
@@ -1256,7 +1278,325 @@
   }
 
   // ==========================================================================
-  // VIEW 4: VOCABULARY LEDGER
+  // VIEW 4: SENTENCES — JLPT N5-N4 GRAMMAR CLOZE
+  // ==========================================================================
+
+  const SENT_POS_LABELS = {
+    verb: 'Czasownik',
+    adj: 'Przymiotnik',
+    noun: 'Rzeczownik'
+  };
+
+  function getFilteredSentences() {
+    return SENTENCES.filter((s) => {
+      if (state.sentLevel !== 'all' && s.level !== state.sentLevel) return false;
+      if (state.sentPos !== 'all' && s.pos !== state.sentPos) return false;
+      if (state.sentReviewOnly && !store.sentMissed[s.id]) return false;
+      return true;
+    });
+  }
+
+  function updateSentenceStats() {
+    const masteredCount = SENTENCES.filter((s) => store.sentMastered[s.id]).length;
+    const missedCount = SENTENCES.filter((s) => store.sentMissed[s.id]).length;
+    $('#sent-mastered-stat').textContent = masteredCount + ' / ' + SENTENCES.length;
+    $('#sent-streak').textContent = String(state.sentStreak);
+    $('#sent-best').textContent = String(store.sentBest || 0);
+    $('#sent-missed-count').textContent = String(missedCount);
+  }
+
+  function syncSentImeUi() {
+    const on = Boolean(store.conjPrefs.autoKana);
+    const pill = $('#sent-ime-pill');
+    if (pill) {
+      pill.setAttribute('aria-pressed', on ? 'true' : 'false');
+      pill.textContent = on ? 'Auto-ひらがな: WŁ' : 'Auto-ひらがな: WYŁ';
+    }
+    const input = $('#sent-input');
+    if (input) {
+      input.placeholder = on ? 'np. totte → とって' : 'np. totte albo とって';
+    }
+  }
+
+  function rebuildSentenceDeck(shouldShuffle) {
+    const pool = getFilteredSentences();
+    state.sentDeck = shouldShuffle ? shuffleArray(pool) : pool;
+    state.sentIndex = 0;
+    state.sentAnswered = false;
+    state.sentChoices = [];
+    prepareCurrentSentence();
+  }
+
+  function prepareCurrentSentence() {
+    state.sentAnswered = false;
+    state.sentLastCorrect = false;
+    const cur = state.sentDeck[state.sentIndex];
+    state.sentChoices = cur ? shuffleArray(cur.choices.map((c) => ({ ...c }))) : [];
+    renderSentenceCard();
+    if (cur && store.sentMode === 'type') {
+      const input = $('#sent-input');
+      if (input) {
+        input.value = '';
+        input.disabled = false;
+        setTimeout(() => input.focus(), 25);
+      }
+    }
+  }
+
+  function formatChoiceText(choice) {
+    if (store.scriptMode === 'kana') {
+      return { main: choice.kana, sub: store.showRomaji ? choice.romaji : '' };
+    }
+    if (store.scriptMode === 'kanji') {
+      return { main: choice.kanji || choice.kana, sub: store.showRomaji ? choice.romaji : '' };
+    }
+    // furigana mode
+    const subs = [];
+    if (choice.kanji && choice.kanji !== choice.kana) subs.push(choice.kana);
+    if (store.showRomaji) subs.push(choice.romaji);
+    return { main: choice.kanji || choice.kana, sub: subs.join(' · ') };
+  }
+
+  function renderSentenceCard() {
+    updateSentenceStats();
+    const emptyEl = $('#sent-empty');
+    const stageEl = $('#sent-stage');
+
+    if (!state.sentDeck.length) {
+      emptyEl.hidden = false;
+      stageEl.hidden = true;
+      return;
+    }
+
+    emptyEl.hidden = true;
+    stageEl.hidden = false;
+
+    if (state.sentIndex >= state.sentDeck.length) state.sentIndex = 0;
+    const item = state.sentDeck[state.sentIndex];
+
+    $('#sent-counter').textContent = (state.sentIndex + 1) + ' / ' + state.sentDeck.length;
+
+    const pills = [
+      '<span class="tag-pill is-dialogue">' + escapeHtml(item.level) + '</span>',
+      '<span class="tag-pill">' + escapeHtml(SENT_POS_LABELS[item.pos] || item.pos) + '</span>'
+    ];
+    if (store.sentMastered[item.id]) {
+      pills.push('<span class="tag-pill is-mastered">Opanowane</span>');
+    } else if (store.sentMissed[item.id]) {
+      pills.push('<span class="tag-pill is-review">Do powtórki</span>');
+    }
+    $('#sent-meta-pills').innerHTML = pills.join('');
+
+    // Pattern slot & audio button: hide audio before answering so it doesn't spoil the blank
+    $('#sent-pattern-slot').textContent = state.sentAnswered
+      ? 'Konstrukcja: ' + item.pattern
+      : 'Uzupełnij lukę właściwą formą (' + item.level + ')';
+    $('#sent-audio-btn').hidden = !state.sentAnswered;
+
+    // Sentence text respecting scriptMode (Kana / Z furiganą / Samo Kanji)
+    const useKanaOnly = store.scriptMode === 'kana';
+    const beforeTxt = useKanaOnly ? item.beforeKana : item.beforeKanji;
+    const afterTxt = useKanaOnly ? item.afterKana : item.afterKanji;
+    const blankText = state.sentAnswered
+      ? (useKanaOnly ? item.answerKana : item.answerKanji)
+      : '　　　';
+    const blankClass = state.sentAnswered
+      ? (state.sentLastCorrect ? 'sent-blank is-correct' : 'sent-blank is-wrong')
+      : 'sent-blank';
+
+    $('#sent-jp-line').innerHTML =
+      escapeHtml(beforeTxt) +
+      '<span class="' + blankClass + '">' + escapeHtml(blankText) + '</span>' +
+      escapeHtml(afterTxt);
+
+    // Subtle kana reading line in furigana mode when kanji differs from kana
+    const kanaSubEl = $('#sent-kana-sub');
+    if (store.scriptMode === 'furigana' && (item.beforeKanji !== item.beforeKana || item.afterKanji !== item.afterKana)) {
+      const subBlank = state.sentAnswered ? item.answerKana : '（　　）';
+      kanaSubEl.textContent = item.beforeKana + subBlank + item.afterKana;
+      kanaSubEl.hidden = false;
+    } else {
+      kanaSubEl.hidden = true;
+    }
+
+    // Base word cue
+    const cueMain = store.scriptMode === 'kana' ? item.baseKana : item.baseKanji;
+    const cueParts = [];
+    if (store.scriptMode === 'furigana' && item.baseKanji !== item.baseKana) cueParts.push(item.baseKana);
+    if (store.showRomaji) cueParts.push(item.baseRomaji);
+    cueParts.push(item.baseType);
+
+    $('#sent-cue-box').innerHTML =
+      '<span>Słowo bazowe:</span>' +
+      '<span class="sent-cue-jp">' + escapeHtml(cueMain) + '</span>' +
+      '<span class="sent-cue-meta">(' + escapeHtml(cueParts.join(' · ')) + ')</span>';
+
+    // Translation respecting global PL / PL+EN / EN
+    const meanPrimary = store.langMode === 'en' ? item.en : item.pl;
+    const meanSec = store.langMode === 'both' ? item.en : '';
+    $('#sent-translation').innerHTML =
+      '<span>' + escapeHtml(meanPrimary) + '</span>' +
+      (meanSec ? '<span class="sent-translation-en">' + escapeHtml(meanSec) + '</span>' : '');
+
+    // Input mode visibility
+    const isMc = store.sentMode === 'mc';
+    $('#sent-mc-grid').hidden = !isMc;
+    $('#sent-typing-form').hidden = isMc;
+
+    if (isMc) {
+      const keys = ['1', '2', '3', '4'];
+      $('#sent-mc-grid').innerHTML = state.sentChoices
+        .map((ch, idx) => {
+          const fmt = formatChoiceText(ch);
+          let extraCls = '';
+          if (state.sentAnswered) {
+            if (ch.kana === item.answerKana) extraCls = ' is-correct';
+            else if (ch._chosenWrong) extraCls = ' is-wrong';
+          }
+          return (
+            '<button type="button" class="mc-option' + extraCls + '" data-sidx="' + idx + '"' +
+              (state.sentAnswered ? ' disabled' : '') + '>' +
+              '<span class="mc-key">' + keys[idx] + '</span>' +
+              '<span class="mc-label-stack">' +
+                '<span class="mc-main is-jp">' + escapeHtml(fmt.main) + '</span>' +
+                (fmt.sub ? '<span class="mc-sub">' + escapeHtml(fmt.sub) + '</span>' : '') +
+              '</span>' +
+            '</button>'
+          );
+        })
+        .join('');
+    }
+
+    if (!state.sentAnswered) {
+      const stamp = $('#sent-verdict-stamp');
+      stamp.classList.remove('is-visible', 'is-success');
+      const fb = $('#sent-feedback');
+      fb.hidden = true;
+      fb.classList.remove('is-correct', 'is-wrong');
+      $('#sent-hint-text').textContent = '';
+      $('#sent-hint-btn').disabled = false;
+      $('#sent-skip-btn').disabled = false;
+      $('#sent-submit-btn').disabled = false;
+    }
+  }
+
+  function handleSentMcChoice(idx) {
+    if (state.sentAnswered) return;
+    const item = state.sentDeck[state.sentIndex];
+    const choice = state.sentChoices[idx];
+    if (!item || !choice) return;
+
+    const isCorrect = choice.kana === item.answerKana;
+    if (!isCorrect) choice._chosenWrong = true;
+    finishSentenceQuestion(item, isCorrect, null);
+  }
+
+  function handleSentTypingSubmit(e) {
+    e.preventDefault();
+    if (state.sentAnswered) {
+      stepNextSentence();
+      return;
+    }
+    const item = state.sentDeck[state.sentIndex];
+    const input = $('#sent-input');
+    if (!item || !input) return;
+
+    let rawVal = input.value.trim();
+    if (!rawVal) {
+      input.focus();
+      return;
+    }
+    if (store.conjPrefs.autoKana && CONJ) {
+      rawVal = CONJ.convertRomajiToHiragana(rawVal, true);
+      input.value = rawVal;
+    }
+
+    const acceptedList = [item.answerKana, item.answerKanji, item.answerRomaji, ...(item.accepted || [])];
+    const normIn = normalizeAnswer(rawVal);
+    const canonIn = romajiCanonical(rawVal);
+    const asKana = CONJ ? normalizeAnswer(CONJ.convertRomajiToHiragana(rawVal, true)) : normIn;
+
+    let isCorrect = false;
+    for (const acc of acceptedList) {
+      if (!acc) continue;
+      if (normalizeAnswer(acc) === normIn || normalizeAnswer(acc) === asKana || romajiCanonical(acc) === canonIn) {
+        isCorrect = true;
+        break;
+      }
+    }
+
+    input.disabled = true;
+    $('#sent-submit-btn').disabled = true;
+    finishSentenceQuestion(item, isCorrect, rawVal);
+  }
+
+  function finishSentenceQuestion(item, isCorrect, typedVal) {
+    state.sentAnswered = true;
+    state.sentLastCorrect = isCorrect;
+    $('#sent-hint-btn').disabled = true;
+    $('#sent-skip-btn').disabled = true;
+
+    if (isCorrect) {
+      state.sentStreak += 1;
+      if (state.sentStreak > (store.sentBest || 0)) store.sentBest = state.sentStreak;
+      store.sentMastered[item.id] = true;
+      delete store.sentMissed[item.id];
+    } else {
+      state.sentStreak = 0;
+      store.sentMissed[item.id] = true;
+      delete store.sentMastered[item.id];
+    }
+    saveStore();
+    renderSentenceCard();
+
+    const stamp = $('#sent-verdict-stamp');
+    const fb = $('#sent-feedback');
+    const ansFull =
+      escapeHtml(item.answerKanji) +
+      (item.answerKanji !== item.answerKana ? ' (' + escapeHtml(item.answerKana) + ')' : '') +
+      ' · ' + escapeHtml(item.answerRomaji);
+
+    if (isCorrect) {
+      stamp.textContent = '正';
+      stamp.classList.add('is-success', 'is-visible');
+      fb.classList.add('is-correct');
+      $('#sent-feedback-text').innerHTML =
+        '<strong>Dobrze!</strong>' +
+        '<span>' + ansFull + ' — ' + escapeHtml(item.pattern) + '</span>' +
+        '<span class="conj-rule-line">' + escapeHtml(item.rule) + '</span>';
+    } else {
+      stamp.textContent = '誤';
+      stamp.classList.remove('is-success');
+      stamp.classList.add('is-visible');
+      fb.classList.add('is-wrong');
+      const typedNote = typedVal ? ' (wpisano: „' + escapeHtml(typedVal) + '”)' : '';
+      $('#sent-feedback-text').innerHTML =
+        '<strong>Nie tym razem' + typedNote + '</strong>' +
+        '<span>Poprawnie: <strong>' + ansFull + '</strong> (' + escapeHtml(item.pattern) + ')</span>' +
+        '<span class="conj-rule-line">Reguła: ' + escapeHtml(item.rule) + '</span>';
+    }
+
+    fb.hidden = false;
+    $('#sent-next-btn').focus();
+  }
+
+  function stepNextSentence() {
+    if (!state.sentDeck.length) return;
+    if (state.sentReviewOnly && state.sentLastCorrect) {
+      rebuildSentenceDeck(true);
+      return;
+    }
+    state.sentIndex += 1;
+    if (state.sentIndex >= state.sentDeck.length) {
+      state.sentDeck = shuffleArray(getFilteredSentences());
+      state.sentIndex = 0;
+      showToast('Cała pula zdań przerobiona — tasuję ponownie!');
+    }
+    prepareCurrentSentence();
+  }
+
+  // ==========================================================================
+  // VIEW 5: VOCABULARY LEDGER
   // ==========================================================================
 
   function renderLedger() {
@@ -1408,6 +1748,7 @@
         renderFlashcard();
         if (state.view === 'ledger') renderLedger();
         if (state.view === 'grammar') renderConjugationCard();
+        if (state.view === 'sentences') renderSentenceCard();
         if (state.view === 'quiz' && state.quizRunning && state.quizType !== 'match') {
           renderQuizQuestion();
         }
@@ -1425,6 +1766,7 @@
         renderFlashcard();
         if (state.view === 'ledger') renderLedger();
         if (state.view === 'grammar') renderConjugationCard();
+        if (state.view === 'sentences') renderSentenceCard();
         if (state.view === 'quiz' && state.quizRunning && state.quizType !== 'match') {
           renderQuizQuestion();
         }
@@ -1436,6 +1778,7 @@
       renderFlashcard();
       if (state.view === 'ledger') renderLedger();
       if (state.view === 'grammar') renderConjugationCard();
+      if (state.view === 'sentences') renderSentenceCard();
       if (state.view === 'quiz' && state.quizRunning && state.quizType !== 'match') {
         renderQuizQuestion();
       }
@@ -1453,8 +1796,17 @@
       store.review = {};
       store.streak = 0;
       store.bestStreak = 0;
+      store.conjBest = 0;
+      store.sentMastered = {};
+      store.sentMissed = {};
+      store.sentBest = 0;
+      state.conjStreak = 0;
+      state.sentStreak = 0;
       saveStore();
+      updateConjStats();
+      updateSentenceStats();
       onFiltersChanged();
+      if (state.view === 'sentences') rebuildSentenceDeck(true);
       showToast('Postępy zostały wyzerowane.');
     });
 
@@ -1640,11 +1992,13 @@
       store.conjPrefs.autoKana = e.target.checked;
       saveStore();
       syncConjImeUi();
+      syncSentImeUi();
     });
     $('#conj-ime-pill').addEventListener('click', () => {
       store.conjPrefs.autoKana = !store.conjPrefs.autoKana;
       saveStore();
       syncConjImeUi();
+      syncSentImeUi();
       $('#conj-input').focus();
     });
     $('#conj-show-type').addEventListener('change', (e) => {
@@ -1670,6 +2024,92 @@
       if (!state.conjCurrent) return;
       const textToRead = state.conjAnswered ? state.conjCurrent.result.kana : state.conjCurrent.word.kana;
       speakJapanese({ tts: textToRead, kana: textToRead });
+    });
+
+    // Sentences (JLPT N5-N4 Cloze) interactions
+    $$('#sent-level-group .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.sentLevel = btn.dataset.level;
+        $$('#sent-level-group .seg-btn').forEach((b) =>
+          b.setAttribute('aria-pressed', b === btn ? 'true' : 'false')
+        );
+        rebuildSentenceDeck(true);
+      });
+    });
+    $$('#sent-pos-group .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.sentPos = btn.dataset.pos;
+        $$('#sent-pos-group .seg-btn').forEach((b) =>
+          b.setAttribute('aria-pressed', b === btn ? 'true' : 'false')
+        );
+        rebuildSentenceDeck(true);
+      });
+    });
+    $$('#sent-mode-group .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        store.sentMode = btn.dataset.smode;
+        saveStore();
+        $$('#sent-mode-group .seg-btn').forEach((b) =>
+          b.setAttribute('aria-pressed', b === btn ? 'true' : 'false')
+        );
+        renderSentenceCard();
+        if (store.sentMode === 'type' && !state.sentAnswered) {
+          const inp = $('#sent-input');
+          if (inp) {
+            inp.value = '';
+            inp.disabled = false;
+            setTimeout(() => inp.focus(), 20);
+          }
+        }
+      });
+    });
+    $('#sent-review-toggle').addEventListener('click', () => {
+      state.sentReviewOnly = !state.sentReviewOnly;
+      $('#sent-review-toggle').setAttribute('aria-pressed', state.sentReviewOnly ? 'true' : 'false');
+      rebuildSentenceDeck(true);
+    });
+    $('#sent-reset-filter-btn').addEventListener('click', () => {
+      state.sentLevel = 'all';
+      state.sentPos = 'all';
+      state.sentReviewOnly = false;
+      $$('#sent-level-group .seg-btn').forEach((b) =>
+        b.setAttribute('aria-pressed', b.dataset.level === 'all' ? 'true' : 'false')
+      );
+      $$('#sent-pos-group .seg-btn').forEach((b) =>
+        b.setAttribute('aria-pressed', b.dataset.pos === 'all' ? 'true' : 'false')
+      );
+      $('#sent-review-toggle').setAttribute('aria-pressed', 'false');
+      rebuildSentenceDeck(true);
+    });
+    $('#sent-mc-grid').addEventListener('click', (e) => {
+      const btn = e.target.closest('.mc-option');
+      if (btn) handleSentMcChoice(Number(btn.dataset.sidx));
+    });
+    $('#sent-input').addEventListener('input', handleConjInputLive);
+    $('#sent-typing-form').addEventListener('submit', handleSentTypingSubmit);
+    $('#sent-ime-pill').addEventListener('click', () => {
+      store.conjPrefs.autoKana = !store.conjPrefs.autoKana;
+      saveStore();
+      syncConjImeUi();
+      syncSentImeUi();
+      $('#sent-input').focus();
+    });
+    $('#sent-hint-btn').addEventListener('click', () => {
+      const item = state.sentDeck[state.sentIndex];
+      if (!item) return;
+      $('#sent-hint-text').textContent = 'Konstrukcja: ' + item.pattern;
+    });
+    $('#sent-skip-btn').addEventListener('click', () => {
+      state.sentStreak = 0;
+      updateSentenceStats();
+      stepNextSentence();
+    });
+    $('#sent-next-btn').addEventListener('click', stepNextSentence);
+    $('#sent-audio-btn').addEventListener('click', () => {
+      const item = state.sentDeck[state.sentIndex];
+      if (!item) return;
+      const fullKana = item.beforeKana + item.answerKana + item.afterKana;
+      speakJapanese({ tts: fullKana, kana: fullKana });
     });
 
     // Ledger
@@ -1737,6 +2177,17 @@
           const textToRead = state.conjAnswered ? state.conjCurrent.result.kana : state.conjCurrent.word.kana;
           speakJapanese({ tts: textToRead, kana: textToRead });
         }
+      } else if (state.view === 'sentences') {
+        if (!inInput && store.sentMode === 'mc' && ['1', '2', '3', '4'].includes(e.key) && !state.sentAnswered) {
+          handleSentMcChoice(Number(e.key) - 1);
+        } else if (e.key === 'Enter' && state.sentAnswered) {
+          e.preventDefault();
+          stepNextSentence();
+        } else if (!inInput && e.key.toLowerCase() === 'a' && state.sentDeck[state.sentIndex]) {
+          const cur = state.sentDeck[state.sentIndex];
+          const fullKana = cur.beforeKana + cur.answerKana + cur.afterKana;
+          speakJapanese({ tts: fullKana, kana: fullKana });
+        }
       } else if (state.view === 'quiz' && state.quizRunning && state.quizType !== 'match') {
         if (!inInput && state.quizType === 'mc' && ['1', '2', '3', '4'].includes(e.key) && !state.quizAnswered) {
           const btn = $('#q-mc-options .mc-option[data-idx="' + (Number(e.key) - 1) + '"]');
@@ -1778,8 +2229,13 @@
     $('#conj-extra-pack').checked = Boolean(store.conjPrefs.includeExtra);
     $('#conj-show-type').checked = Boolean(store.conjPrefs.showWordType);
     syncConjImeUi();
+    syncSentImeUi();
+    $$('#sent-mode-group .seg-btn').forEach((b) =>
+      b.setAttribute('aria-pressed', b.dataset.smode === store.sentMode ? 'true' : 'false')
+    );
     updateConjPoolSummary();
     updateConjStats();
+    updateSentenceStats();
 
     populateCategories();
     updateQuizSetupVisibility();
