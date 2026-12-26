@@ -1431,12 +1431,19 @@
       '<span class="sent-cue-jp">' + escapeHtml(cueMain) + '</span>' +
       '<span class="sent-cue-meta">(' + escapeHtml(cueParts.join(' · ')) + ')</span>';
 
-    // Translation respecting global PL / PL+EN / EN
-    const meanPrimary = store.langMode === 'en' ? item.en : item.pl;
-    const meanSec = store.langMode === 'both' ? item.en : '';
-    $('#sent-translation').innerHTML =
-      '<span>' + escapeHtml(meanPrimary) + '</span>' +
-      (meanSec ? '<span class="sent-translation-en">' + escapeHtml(meanSec) + '</span>' : '');
+    // Translation revealed ONLY after answering (respecting global PL / PL+EN / EN)
+    const transEl = $('#sent-translation');
+    if (state.sentAnswered) {
+      const meanPrimary = store.langMode === 'en' ? item.en : item.pl;
+      const meanSec = store.langMode === 'both' ? item.en : '';
+      transEl.innerHTML =
+        '<span>' + escapeHtml(meanPrimary) + '</span>' +
+        (meanSec ? '<span class="sent-translation-en">' + escapeHtml(meanSec) + '</span>' : '');
+      transEl.hidden = false;
+    } else {
+      transEl.innerHTML = '';
+      transEl.hidden = true;
+    }
 
     // Input mode visibility
     const isMc = store.sentMode === 'mc';
