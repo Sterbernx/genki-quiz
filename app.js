@@ -28,7 +28,7 @@
       politeness: { polite: true, plain: false },
       includeExtra: true,
       autoKana: true,
-      showWordType: true
+      showWordType: false
     },
     sentMastered: {}, // { [id]: true }
     sentMissed: {}, // { [id]: true }
@@ -1419,17 +1419,16 @@
       kanaSubEl.hidden = true;
     }
 
-    // Base word cue
+    // Base word cue (without revealing verb/adjective conjugation group)
     const cueMain = store.scriptMode === 'kana' ? item.baseKana : item.baseKanji;
     const cueParts = [];
     if (store.scriptMode === 'furigana' && item.baseKanji !== item.baseKana) cueParts.push(item.baseKana);
     if (store.showRomaji) cueParts.push(item.baseRomaji);
-    cueParts.push(item.baseType);
 
     $('#sent-cue-box').innerHTML =
       '<span>Słowo bazowe:</span>' +
       '<span class="sent-cue-jp">' + escapeHtml(cueMain) + '</span>' +
-      '<span class="sent-cue-meta">(' + escapeHtml(cueParts.join(' · ')) + ')</span>';
+      (cueParts.length ? '<span class="sent-cue-meta">(' + escapeHtml(cueParts.join(' · ')) + ')</span>' : '');
 
     // Translation revealed ONLY after answering (respecting global PL / PL+EN / EN)
     const transEl = $('#sent-translation');
